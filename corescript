@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# corescript 2.0 — Kali recon launcher
+# (c) d43M0n23 / 3xpl0it.com  —  GPL-3.0
+#
+# v1 cloned payload kits, botnet trees and synced 04-h4cK3D.
+# v2 does none of that.
+
+set -u
+
+CORE_SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+CORE_ROOT="$(cd "$(dirname "${CORE_SELF}")" && pwd)"
+
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/lib/common.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/lib/banner.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/modules/system.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/modules/recon.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/modules/web.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/modules/osint.sh"
+# shellcheck source=/dev/null
+source "${CORE_ROOT}/modules/wifi.sh"
+
+usage() {
+  cat <<EOF
+${CORE_NAME} ${CORE_VERSION}  (${CORE_DATE})
+
+Usage:
+  corescript                     interaktives Menü
+  corescript status
+  corescript update
+  corescript loot
+  corescript recon   <ziel> [quick|full|web|subs]
+  corescript nmap    <ziel> [quick|full]
+  corescript nuclei  <ziel>
+  corescript subs    <domain>
+  corescript sniper  <ziel> [mode]
+  corescript web     <ziel>
+  corescript wpscan  <url>
+  corescript findsploit <suche>
+  corescript sherlock <username>
+  corescript harvester <domain>
+  corescript wifi    [airgeddon|wifite|bettercap|status]
+  corescript --help
+  corescript --version
+
+Nicht enthalten (absichtlich): 03-botnet, 04-h4cK3D, Payload-/Phishing-Kits.
+EOF
+}
+
+interactive_recon() {
+  echo
+  echo "  1) nmap quick"
+  echo "  2) nmap full + nuclei"
+  echo "  3) subfinder + httpx + gau"
+  echo "  b) zurück"
+  echo
+  local c t
+  read -r -p "recon> " c
+  case "${c}" in
+    1) read -r -p "Ziel: " t; mod_recon "${t}" quick ;;
+    2) read -r -p "Ziel: " t; mod_recon "${t}" full ;;
+    3) read -r -p "Domain: " t; mod_subs "${t}" ;;
+    b|q|"") ;;
+    *) warn "unbekannt: ${c}" ;;
+  esac
+}
+
+menu_loop() {
+  while true; do
+    clear
+    draw_banner
+    draw_menu
+    local c
+    read -r -p "c0r3> " c
+    case "${c}" in
+      1) clear; draw_banner; mod_status; pause ;;
+      2) interactive_recon; pause ;;
+      3)
+        local t m
+        read -r -p "Ziel: " t
+        read -r -p "Mode [normal]: " m
+        mod_sniper "${t}" "${m:-normal}"
+        pause
+        ;;
+      4) mod_web_menu; pause ;;
+      5) mod_osint_menu; pause ;;
+      6) mod_wifi_menu; pause ;;
+      7) mod_update; pause ;;
+      8) mod_loot; pause ;;
+      q|Q|exit) echo "cyA"; exit 0 ;;
+      -h|--help|help) usage; pause ;;
+      *) warn "unbekannt: ${c}"; sleep 1 ;;
+    esac
+  done
+}
+
+main() {
+  ensure_dirs
+  local cmd="${1:-}"
+  if [[ -z "${cmd}" ]]; then
+    menu_loop
+    return
+  fi
+  shift || true
+  case "${cmd}" in
+    -h|--help|help) usage ;;
+    -V|--version|version) echo "${CORE_NAME} ${CORE_VERSION}" ;;
+    status) mod_status ;;
+    update|--update) mod_update ;;
+    loot) mod_loot ;;
+    recon) mod_recon "$@" ;;
+    nmap) mod_nmap "$@" ;;
+    nuclei) mod_nuclei "$@" ;;
+    subs) mod_subs "$@" ;;
+    sniper) mod_sniper "$@" ;;
+    web) mod_web_scan "$@" ;;
+    wpscan) mod_wpscan "$@" ;;
+    findsploit) mod_findsploit "$@" ;;
+    sherlock) mod_sherlock "$@" ;;
+    harvester) mod_harvester "$@" ;;
+    wifi)
+      case "${1:-menu}" in
+        menu|"") mod_wifi_menu ;;
+        airgeddon|wifite|bettercap) mod_wifi_launch "$1" ;;
+        status) mod_wifi_status ;;
+        *) err "wifi: airgeddon|wifite|bettercap|status" ;;
+      esac
+      ;;
+    --deinstall)
+      err "v1 --deinstall ist entfernt. Dateien liegen in ${CORE_ROOT}"
+      return 1
+      ;;
+    *)
+      err "unbekanntes Kommando: ${cmd}"
+      usage
+      return 1
+      ;;
+  esac
+}
+
+main "$@"

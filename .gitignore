@@ -1,0 +1,23 @@
+# corescript.2.0 lives in this home-dir repo.
+# Ignore everything else — especially private trees.
+/*
+
+# tracked project files
+!/.gitignore
+!/README.md
+!/LICENSE
+!/corescript
+!/lib/
+!/lib/**
+!/modules/
+!/modules/**
+!/config/
+!/config/**
+!/docs/
+!/docs/**
+
+# never ship local loot, keys, or the private tree
+/config/api_keys.local
+/lib/*.local.sh
+/c0r3/04-h4cK3D/
+/c0r3/03-botnet/
